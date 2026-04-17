@@ -1,8 +1,6 @@
 package uk.lozx.api
 
-import com.sun.tools.jdeprscan.Main.call
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.content.Version
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
@@ -24,7 +22,7 @@ fun countFolders(path: String): Int {
 fun countFoldersRecursively(path: String): Int {
     return File(path).also { it.parentFile?.mkdirs() }
         .walkTopDown()
-        .filter { it.isDirectory && it.absolutePath != path } // exclude root
+        .filter { it.isDirectory && it.absolutePath != path }
         .count()
 }
 fun Application.module() {
