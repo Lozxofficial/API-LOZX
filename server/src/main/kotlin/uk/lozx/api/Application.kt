@@ -7,6 +7,11 @@ import io.ktor.server.netty.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import java.io.File
+import kotlin.io.path.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.createDirectory
+import java.nio.file.attribute.PosixFilePermissions
+import kotlin.io.path.createFile
 
 fun main() {
     embeddedServer(Netty, port = SERVER_PORT, host = SERVER_HOST, module = Application::module)
@@ -26,6 +31,7 @@ fun countFoldersRecursively(path: String): Int {
         .count()
 }
 fun Application.module() {
+    println("Server online!")
     install(ShutDownUrl.ApplicationCallPlugin) {
         shutDownUrl = "/shutdown"
         exitCodeSupplier = { 0 }
@@ -42,37 +48,72 @@ fun Application.module() {
         get("/status") {
             call.respondText("Current status: $OK")
         }
-        get("/fun/sf/{text}/{path}/{file_name}/{key}") {
+        get("/fun/create-file/{path}/{file_name}/{key}") {
+            val filename = call.parameters["file_name"] ?: "default"
+            val path = call.parameters["path"] ?: "default"
+            val key = call.parameters["key"] ?: "default"
+            val path2 = Path("db/$key/$path/$filename.txt")
+            if (key == KEY.toString()) {
+                try {
+                    path2.createFile()
+                    call.respondText("created file:- $path successfully")
+                } catch (e: Exception) {
+                    call.respondText("failed to create file:- $path. Error: ${e.message}")
+                }
+            } else {
+                call.respondText("Invalid key")
+            }
+        }
+        get("/fun/create-folder/{path}/{key}") {
+            val path = call.parameters["path"] ?: "default"
+            val key = call.parameters["key"] ?: "default"
+            val path2 = Path("db/$key/$path")
+            if (key == KEY.toString()) {
+                try {
+                    path2.createDirectories()
+                    call.respondText("created folder:- $path successfully")
+                } catch (e: Exception) {
+                    call.respondText("failed to create folder:- $path. Error: ${e.message}")
+                }
+            } else {
+                call.respondText("Invalid key")
+            }
+        }
+        get("/fun/save-to-file/{text}/{path}/{file_name}/{key}") {
             val text = call.parameters["text"] ?: "default"
             val filename = call.parameters["file_name"] ?: "default"
             val path = call.parameters["path"] ?: "default"
             val key = call.parameters["key"] ?: "default"
             if (key == KEY.toString()) {
-                File("/db/$key/$path", "$filename.txt").also {
+                File("db/$key/$path", "$filename.txt").also {
                     it.parentFile?.mkdirs()
                     it.appendText("$text\n")
                 }
                 call.respondText("saved/added:- $text successfully")
+            } else {
+                call.respondText("Invalid key")
             }
         }
-        get("/fun/rf/{path}/{file_name}/{key}") {
+        get("/fun/read-file/{path}/{file_name}/{key}") {
             val filename = call.parameters["file_name"] ?: "default"
             val path = call.parameters["path"] ?: "default"
             val key = call.parameters["key"] ?: "default"
             if (key == KEY.toString()) {
-                File("/db/$key/$path", "$filename.txt").also {
+                File("db/$key/$path", "$filename.txt").also {
                     it.parentFile?.mkdirs()
                     val content = it.readText()
                     val separator = "—".repeat(40)
                     call.respondText("read/fetched:- $filename successfully\n$separator\n$content")
                 }
+            } else {
+                call.respondText("Invalid key")
             }
         }
-        get("/fun/lf/{path}/{key}") {
+        get("/fun/see-files-in-a-path/{path}/{key}") {
             val path = call.parameters["path"] ?: "default"
             val key = call.parameters["key"] ?: "default"
             if (key == KEY.toString()) {
-                val files = File("/db/$key/$path").listFiles()
+                val files = File("db/$key/$path").listFiles()
                 val separator = "—".repeat(40)
                 val response = buildString {
                     appendLine("files in:- $path")
@@ -80,12 +121,14 @@ fun Application.module() {
                     files?.forEach { appendLine(it.name) }
                 }
                 call.respondText(response)
+            } else {
+                call.respondText("Invalid key")
             }
         }
-        get("/fun/lf/{key}") {
+        get("/fun/see-files-from-a-key/{key}") {
             val key = call.parameters["key"] ?: "default"
             if (key == KEY.toString()) {
-                val files = File("/db/$key/").listFiles()
+                val files = File("db/$key/").listFiles()
                 val separator = "—".repeat(40)
                 val response = buildString {
                     appendLine("folders in:- $key")
@@ -93,6 +136,8 @@ fun Application.module() {
                     files?.forEach { appendLine(it.name) }
                 }
                 call.respondText(response)
+            } else {
+                call.respondText("Invalid key")
             }
         }
         get("/version") {
@@ -117,8 +162,8 @@ fun Application.module() {
                 call.respondText(info)
             } else if (page == "useless-info") {
                 val info = buildString {
-                    val count = countFolders("/db")
-                    val count2 = countFoldersRecursively("/db")
+                    val count = countFolders("db")
+                    val count2 = countFoldersRecursively("db")
                     appendLine("This is some useless info:")
                     appendLine(separator)
                     appendLine("Number of users: $count")

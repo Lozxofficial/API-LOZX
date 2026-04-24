@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "uk.lozx.api"
-version = "1.1.1-B1.4"
+version = "1.1.1-B2.0"
 application {
     mainClass.set("uk.lozx.api.ApplicationKt")
     
