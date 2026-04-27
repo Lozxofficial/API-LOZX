@@ -9,8 +9,6 @@ import io.ktor.server.routing.*
 import java.io.File
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
-import kotlin.io.path.createDirectory
-import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.createFile
 
 fun main() {
@@ -166,18 +164,9 @@ fun Application.module() {
                     val count2 = countFoldersRecursively("db")
                     appendLine("This is some useless info:")
                     appendLine(separator)
-                    appendLine("Number of users: $count")
+                    appendLine("Number of users:- $count")
                     appendLine(separator)
-                    appendLine("Number of folders: $count2")
-                }
-                call.respondText(info)
-            } else {
-                val info = buildString {
-                    appendLine("info:")
-                    appendLine(separator)
-                    appendLine("Platform: ${platform.name}")
-                    appendLine(separator)
-                    appendLine("Status: $OK")
+                    appendLine("Number of folders:- ${count2 - 1}")
                 }
                 call.respondText(info)
             }
@@ -187,9 +176,9 @@ fun Application.module() {
             val info = buildString {
                 appendLine("info:")
                 appendLine(separator)
-                appendLine("Platform: ${platform.name}")
+                appendLine("Platform:- ${platform.name}")
                 appendLine(separator)
-                appendLine("Status: $OK")
+                appendLine("Status:- $OK")
             }
             call.respondText(info)
         }
